@@ -85,10 +85,6 @@
   });
   addEventListener('pageshow', function (e) { if (e.persisted) $$('a img').forEach(function (m) { m.style.viewTransitionName = ''; }); });
 
-  // a question about one product, coming from the where-to-buy page
-  var q0 = new URLSearchParams(location.search).get('ask'), msg = $('#c-msg');
-  if (q0 && msg) fetch('/x/products.json').then(function (r) { return r.json(); }).then(function (m) { if (m[q0] && !msg.value) msg.value = 'איפה אפשר לקנות: ' + m[q0][0] + (m[q0][2] ? ', ' + m[q0][2] : '') + ' (' + m[q0][1] + ')\nהעיר שלי: '; }).catch(function () {});
-
   // where to buy
   if ($('.wtbp')) {
     var id = new URLSearchParams(location.search).get('p');
@@ -96,7 +92,7 @@
     if (id) get('/x/products.json').then(function (m) {
       var p = m[id]; if (!p) return; var b = $('[data-prod]');
       $('img', b).src = '/images/products/' + p[3] + '.webp'; $('h2', b).textContent = p[0]; $('p', b).textContent = [p[1], p[2]].filter(Boolean).join(', ');
-      $$('[data-ask],[data-ask2]').forEach(function (a) { a.href = '/contact/?ask=' + encodeURIComponent(id); }); b.hidden = false;
+      $('[data-askid]').value = id; $('[data-ask2]').href = '/contact/?ask=' + encodeURIComponent(id); b.hidden = false;
     }).catch(function () {});
     // city search switches itself on when approved branches exist in stores.json: [{name,address,city,products:[slug]}]
     get('/x/stores.json').then(function (all) {
@@ -104,7 +100,7 @@
       $('form', box).addEventListener('submit', function (e) {
         e.preventDefault(); var q = $('input', box).value.trim(); out.textContent = ''; if (!q) return;
         var r = all.filter(function (z) { return z.city.indexOf(q) > -1 && (!id || !z.products || z.products.indexOf(id) > -1); });
-        st.textContent = r.length ? r.length + ' סניפים ב' + q : 'לא מצאנו סניף ב' + q + '. נסו עיר סמוכה או כתבו לנו.';
+        st.textContent = r.length ? (r.length === 1 ? 'סניף אחד ב' : r.length + ' סניפים ב') + q : 'לא מצאנו סניף ב' + q + '. נסו עיר סמוכה או כתבו לנו.';
         r.forEach(function (z) { var li = D.createElement('li'), n = D.createElement('strong'), a = D.createElement('a'); n.textContent = z.name; a.textContent = z.address + ', ' + z.city; a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(z.name + ' ' + z.address + ' ' + z.city); a.rel = 'noopener'; a.target = '_blank'; li.append(n, ' ', a); out.append(li); });
       });
     }).catch(function () {});
