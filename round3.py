@@ -33,7 +33,7 @@ pil=re.search(r'<nav class="cat-pills".*?</nav>',s,re.S)[0]; opts=''.join(f'<li>
 s=s.replace(pil,''); g=s.index('<section class="cf-group"'); g2=s.index('</section>',g)+10
 s=s[:g2]+f'<section class="cf-group" data-cf-group><h3><button type="button" class="cf-toggle" aria-expanded="true" aria-controls="cf-attrs">מה חשוב לכם<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></h3><ul class="cf-list cf-list--all" id="cf-attrs">{opts}</ul></section>'+s[g2:]
 hd=re.search(r'<header class="ih.*?</header>',s,re.S)[0]
-dk='<div class="ih__packs" aria-hidden="true">'+''.join(f'<img src="/images/products/{x}.webp" alt="" width="540" height="720" decoding="async">' for x in ('harduf-052','lm-024','ecover-007'))+'</div>'
+dk='<div class="ih__packs" aria-hidden="true">'+''.join(f'<img src="/images/products/{x}.webp" alt="" width="540" height="720" loading="lazy" decoding="async">' for x in ('harduf-052','lm-024','ecover-007'))+'</div>'
 s=s.replace(hd,ih('כל המוצרים','מזון, טיפוח וניקיון מהמותגים שלנו',crumbs(('מוצרים','')),q.replace('חיפוש בקטלוג','<span>חיפוש בקטלוג</span>').replace('שם מוצר או מותג','חיפוש מוצר או מותג'),'ih--p',dk))
 wr(page('/products/'),tags(s))
 # --- recipes. Times and servings had no source, so they are not shown and not in the data for Google ---
@@ -119,3 +119,7 @@ for f in OUT.rglob('*.html'):
     if 'admin' in f.parts: continue
     s=rd(f); t=re.sub(r"(\d\s?)גר(?:&#39;|'|׳)(?![א-ת])",r'\1גרם',s)
     if t!=s: wr(f,t)
+
+s=rd(page('/products/')); a=s.index('data-grid'); g=s[a:]; g=g.replace(' loading="lazy"',' fetchpriority="high"',2).replace(' loading="lazy"','',2); wr(page('/products/'),s[:a]+g)
+def preload(u,ss,sz,ty='image/webp'): s=rd(page(u)); wr(page(u),s.replace('<link rel="stylesheet" href="/x/',f'<link rel="preload" as="image" type="{ty}" imagesrcset="{ss}" imagesizes="{sz}" fetchpriority="high"><link rel="stylesheet" href="/x/',1))
+preload('/story/',', '.join(f'/images/h/harduf-3-{k}.avif {k}w' for k in ws),'(max-width:767px) 100vw, 30vw','image/avif')
