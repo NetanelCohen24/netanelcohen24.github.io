@@ -84,7 +84,6 @@ slides=''.join(f'<div class="hs{" is-on" if i==0 else ""}">'+(pic(h,ws,hs,'fetch
 logos=[(s,n) for s,n in BR if (BASE/f'logos/brands/{s}.webp').exists()]
 ORDER=['organic','vegan','gluten-free','protein','low-carb','no-added-sugar','toiletries','eco-cleaning']
 BP={p['brand'] for p in P.values()}
-STATS=f'''<section class="stats" aria-label="האתר במספרים"><dl class="w" data-stats>{''.join(f'<div><dt>{t}</dt><dd data-n="{n}">{n}</dd></div>' for n,t in ((len(P),'מוצרים בקטלוג'),(cnt('organic'),'מוצרים אורגניים'),(cnt('vegan'),'מוצרים טבעוניים'),(len(BR),f'מותגים, {len(BP)} מהם עם קטלוג באתר')))}</dl></section>'''
 main=f'''<main id="main" tabindex="-1" class="home">
 <section class="hx" aria-labelledby="hx-h">
  <div class="hx__media" data-hx aria-hidden="true">{slides}</div>
@@ -96,7 +95,7 @@ main=f'''<main id="main" tabindex="-1" class="home">
  <button type="button" class="hx__pause" data-hx-pause aria-pressed="false"><span class="visually-hidden">עצירת החלפת התמונות</span><i aria-hidden="true"></i></button>
 </section>
 <div data-campaign hidden></div>
-<section class="hs-sec" aria-labelledby="sh-h"><div class="w"><h2 id="sh-h">מהמדף שלנו</h2>
+<section class="hs-sec" aria-labelledby="sh-h"><div class="w"><h2 id="sh-h">חדש על המדף</h2>
  <ul class="shelf" data-land>{''.join(card(x,i) for i,x in enumerate(SHELF))}</ul></div></section>
 <section class="house" aria-labelledby="ho-h" data-house>
  <div class="house__pin"><div class="w house__grid">
@@ -107,7 +106,7 @@ main=f'''<main id="main" tabindex="-1" class="home">
   <div class="house__art" aria-hidden="true"><svg viewBox="296 188 470 382" focusable="false"><defs>{defs}</defs>{pan}</svg></div>
  </div></div>
 </section>
-{STATS}<section class="fam" aria-labelledby="fam-h"><div class="w"><div class="hd"><h2 id="fam-h">משפחת המותגים שלנו</h2><a class="lk" href="/brands/">לכל המותגים {ARW}</a></div>
+<section class="fam" aria-labelledby="fam-h"><div class="w"><div class="hd"><h2 id="fam-h">משפחת המותגים שלנו</h2><a class="lk" href="/brands/">לכל המותגים {ARW}</a></div>
  <ul class="fam__row">{''.join(f'<li><a href="/brands/{s}/"><img src="/logos/brands/{s}.webp" alt="{n}" width="200" height="200" loading="lazy"></a></li>' for s,n in logos[:6])}</ul></div></section>
 <section class="w fit" aria-labelledby="fit-h"><h2 id="fit-h">מה מתאים לכם?</h2>
  <ul class="fit__row" data-icons>{''.join(f'<li><a href="/products/?attr={a}">{icons[a]}<span>{labels[a]}</span><small><b data-n="{cnt(a)}">{cnt(a)}</b> מוצרים</small></a></li>' for a in ORDER)}</ul></section>
@@ -188,5 +187,6 @@ si.append(dict(t='איפה קונים?',s='נקודות מכירה, חנויות
 wr(OUT/'search-index.json',json.dumps(si,ensure_ascii=False,separators=(',',':')))
 sm=rd(OUT/'sitemap.xml'); wr(OUT/'sitemap.xml',sm.replace('</urlset>','<url><loc>https://allorganic.co.il/where-to-buy/</loc></url></urlset>'))
 exec(rd(HERE/'round2.py'))
-wr(OUT/'x/site.css',rd(HERE/'site.css')+rd(HERE/'r2.css')); wr(OUT/'x/site.js',rd(HERE/'site.js')+rd(HERE/'r2.js'))
+exec(rd(HERE/'round3.py'))
+wr(OUT/'x/site.css',rd(HERE/'site.css')+rd(HERE/'r2.css')+rd(HERE/'r3.css')); wr(OUT/'x/site.js',rd(HERE/'site.js')+rd(HERE/'r2.js')+rd(HERE/'r3.js'))
 print('ok',len(P),'products',len(R),'recipes')
