@@ -8,16 +8,14 @@
   // hero: photos open through the house shape
   var hx = $('[data-hx]');
   if (hx) {
-    var s = $$('.hs', hx), i = 0, paused = false, btn = $('[data-hx-pause]'), t0;
+    var s = $$('.hs', hx), i = 0, btn = $('[data-hx-next]');
     var load = function (d) { var t = $('template', d); if (t) d.replaceChildren(t.content.cloneNode(true)); return $('img', d); };
     var next = function () {
-      if (paused || calm() || D.hidden || scrollY > innerHeight) return;
-      var n = (i + 1) % s.length, im = load(s[n]);
+            var n = (i + 1) % s.length, im = load(s[n]);
       var go = function () { s.forEach(function (x) { x.classList.remove('is-was', 'enter'); }); s[i].classList.remove('is-on'); s[i].classList.add('is-was'); i = n; s[i].classList.add('is-on', 'enter'); load(s[(i + 1) % s.length]); };
       (im.decode ? im.decode() : Promise.resolve()).then(go, go);
     };
-    if (!reduce) addEventListener('load', function () { setTimeout(function () { load(s[1]); }, 1200); t0 = setInterval(next, 4200); });
-    btn.addEventListener('click', function () { paused = !paused; btn.setAttribute('aria-pressed', paused); $('.visually-hidden', btn).textContent = paused ? 'המשך החלפת התמונות' : 'עצירת החלפת התמונות'; });
+    ['pointerenter', 'focus'].forEach(function (ev) { btn.addEventListener(ev, function () { load(s[(i + 1) % s.length]); }); }); btn.addEventListener('click', next);
   }
 
   // things that arrive once, when first seen
@@ -61,22 +59,6 @@
     panes.forEach(function (g) { g.addEventListener('pointerenter', function () { on(g.dataset.pane); }); g.addEventListener('pointerleave', function () { on(''); }); g.addEventListener('click', function () { location.href = '/brands/' + g.dataset.pane + '/'; }); });
   }
 
-  // conveyor: slow, speeds up with the scroll, stops under the pointer or keyboard focus
-  var bw = $('[data-belt]');
-  if (bw && !reduce) {
-    var x = 0, last = 0, hold = false, stop = false, vis = false, sy = scrollY, boost = 0, pb = $('[data-belt-pause]'), w = 0;
-    var size = function () { w = bw.firstElementChild.offsetWidth; }; size(); addEventListener('resize', size); addEventListener('load', size);
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; if (vis) { last = 0; requestAnimationFrame(run); } }).observe(bw.parentNode); else vis = true;
-    var run = function (t) {
-      if (!vis) return; var dt = last ? Math.min(50, t - last) : 0; last = t; boost += (Math.min(6, Math.abs(scrollY - sy) / 12) - boost) * .08; sy = scrollY;
-      if (!hold && !stop && !calm() && w) { x = (x + dt * .034 * (1 + boost)) % w; bw.style.transform = 'translate3d(' + x + 'px,0,0)'; }
-      requestAnimationFrame(run);
-    };
-    bw.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hold = true; }); bw.addEventListener('pointerleave', function () { hold = false; });
-    bw.addEventListener('focusin', function () { hold = true; }); bw.addEventListener('focusout', function () { hold = false; });
-    pb.addEventListener('click', function () { stop = !stop; pb.setAttribute('aria-pressed', stop); pb.textContent = stop ? 'המשך התנועה' : 'עצירת התנועה'; });
-  }
-
   // the pack you press travels to its own page
   D.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-pack-link],a.pcard__link[href^="/products/"]'); if (!a || reduce) return;
@@ -85,26 +67,6 @@
   });
   addEventListener('pageshow', function (e) { if (e.persisted) $$('a img').forEach(function (m) { m.style.viewTransitionName = ''; }); });
 
-  // where to buy
-  if ($('.wtbp')) {
-    var id = new URLSearchParams(location.search).get('p');
-    var get = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
-    if (id) get('/x/products.json').then(function (m) {
-      var p = m[id]; if (!p) return; var b = $('[data-prod]');
-      $('img', b).src = '/images/products/' + p[3] + '.webp'; $('h2', b).textContent = p[0]; $('p', b).textContent = [p[1], p[2]].filter(Boolean).join(', ');
-      $('[data-askid]').value = id; $('[data-ask2]').href = '/contact/?ask=' + encodeURIComponent(id); b.hidden = false;
-    }).catch(function () {});
-    // city search switches itself on when approved branches exist in stores.json: [{name,address,city,products:[slug]}]
-    get('/x/stores.json').then(function (all) {
-      if (!all.length) return; var box = $('[data-find]'), out = $('[data-find-r]'), st = $('[data-find-s]'); box.hidden = false;
-      $('form', box).addEventListener('submit', function (e) {
-        e.preventDefault(); var q = $('input', box).value.trim(); out.textContent = ''; if (!q) return;
-        var r = all.filter(function (z) { return z.city.indexOf(q) > -1 && (!id || !z.products || z.products.indexOf(id) > -1); });
-        st.textContent = r.length ? (r.length === 1 ? 'סניף אחד ב' : r.length + ' סניפים ב') + q : 'לא מצאנו סניף ב' + q + '. נסו עיר סמוכה או כתבו לנו.';
-        r.forEach(function (z) { var li = D.createElement('li'), n = D.createElement('strong'), a = D.createElement('a'); n.textContent = z.name; a.textContent = z.address + ', ' + z.city; a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(z.name + ' ' + z.address + ' ' + z.city); a.rel = 'noopener'; a.target = '_blank'; li.append(n, ' ', a); out.append(li); });
-      });
-    }).catch(function () {});
-  }
 })();
 
 /* round 2 */
@@ -123,7 +85,7 @@
   // recipes: amounts, print, share
   var rt = $('[data-rtools]');
   if (rt) {
-    var li = $$('.recipe__ing li'), src = li.map(function (l) { return l.textContent; });
+    var li = $$('.recipe__ing .ri'), src = li.map(function (l) { return l.textContent; });
     var pl = [['כוסות', 'כוס'], ['כפות', 'כף'], ['כפיות', 'כפית'], ['חבילות', 'חבילה'], ['חופנים', 'חופן'], ['גבעולים', 'גבעול'], ['בצלים קצוצים', 'בצל קצוץ'], ['בצלים גדולים קצוצים', 'בצל גדול קצוץ'], ['בצלים גדולים פרוסים', 'בצל גדול פרוס'], ['בצלים', 'בצל'], ['בצלים ירוקים', 'בצל ירוק'], ['בצלים סגולים קטנים', 'בצל סגול קטן'], ['גזרים קצוצים', 'גזר קצוץ'], ['כרישות קצוצות', 'כרישה קצוצה'], ['פלפלים אדומים', 'פלפל אדום'], ['פלפלים צהובים', 'פלפל צהוב'], ['ביצים', 'ביצה'], ['בננות בשלות', 'בננה בשלה'], ['ראשי סלק בינוניים חתוכים', 'ראש סלק בינוני חתוך'], ['אבוקדו בשלים', 'אבוקדו בשל']];
     var num = function (t) { if (t.indexOf('/') > 0) { var a = t.split('/'); return a[0] / a[1]; } return +t; };
     var show = function (v) { var w = Math.floor(v + .001), f = v - w, m = [[0, ''], [.125, '1/8'], [.1667, '1/6'], [.25, '1/4'], [.333, '1/3'], [.375, '3/8'], [.5, '1/2'], [.667, '2/3'], [.75, '3/4'], [1, '1']], b = m.reduce(function (x, y) { return Math.abs(y[0] - f) < Math.abs(x[0] - f) ? y : x; }); if (Math.abs(b[0] - f) > .03) return String(Math.round(v * 100) / 100); if (b[0] === 1) return String(w + 1); return b[1] ? (w ? w + ' ו-' + b[1] : b[1]) : String(w); };
@@ -187,4 +149,71 @@
   }); });
   var mark = function () { document.querySelectorAll('[data-topic]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.topic === t.value); }); };
   t.addEventListener('change', mark); setTimeout(mark, 400); mark();
+})();
+
+/* round 4: suggestions while typing, shelf buttons, cooking checklist, where to buy */
+(function () {
+  var D = document, $ = function (s, r) { return (r || D).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || D).querySelectorAll(s)); };
+  var cacheP = {}, get = function (u) { return cacheP[u] || (cacheP[u] = fetch(u).then(function (r) { if (!r.ok) throw 0; return r.json(); })); };
+  var norm = function (t) { return (t || '').toLowerCase().replace(/["'׳״’]/g, '').replace(/[-–,.]/g, ' '); };
+
+  // combobox: products, brands and categories. A 13-digit product code works once codes are in products.json (fifth value)
+  $$('[data-sug-to]').forEach(function (inp, no) {
+    var pick = inp.dataset.sugTo === 'pick', box = D.createElement('ul'), cur = -1, opts = [], idx; box.className = 'sg'; box.id = 'sg-' + no; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'הצעות'); box.hidden = true;
+    var wrap = D.createElement('div'); wrap.className = 'sg-w'; inp.parentNode.insertBefore(wrap, inp); wrap.append(inp, box);
+    inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', box.id);
+    var load = function () { return idx ? Promise.resolve(idx) : Promise.all([get('/x/products.json'), get('/x/facets.json')]).then(function (a) {
+      idx = []; var f = a[1]; if (!pick) { Object.keys(f.brands).forEach(function (b) { idx.push({ t: f.brands[b], s: 'מותג', k: norm(f.brands[b] + ' ' + (f.alias[b] || '')), u: '/brands/' + b + '/' }); }); f.cats.forEach(function (c) { idx.push({ t: c, s: 'קטגוריה', k: norm(c), u: '/products/?cat=' + encodeURIComponent(c) }); }); }
+      var al = {}; Object.keys(f.brands).forEach(function (b) { al[f.brands[b]] = f.alias[b] || ''; });
+      Object.keys(a[0]).forEach(function (id) { var p = a[0][id]; idx.push({ id: id, t: p[0], s: [p[1], p[2]].filter(Boolean).join(', '), k: norm(p[0] + ' ' + p[1] + ' ' + (al[p[1]] || '') + ' ' + (p[4] || '')), i: p[3], u: '/products/' + id + '/' }); }); return idx; }); };
+    var close = function () { box.hidden = true; cur = -1; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+    var mark = function (n) { cur = n; opts.forEach(function (o, i) { o.el.setAttribute('aria-selected', String(i === n)); }); if (n < 0) return inp.removeAttribute('aria-activedescendant'); inp.setAttribute('aria-activedescendant', opts[n].el.id); opts[n].el.scrollIntoView({ block: 'nearest' }); };
+    var go = function (o) { close(); if (pick) inp.dispatchEvent(new CustomEvent('pick', { detail: o.id })); else location.href = o.u; };
+    var run = function () { var w = norm(inp.value).split(/\s+/).filter(Boolean); if (!w.length || w.join('').length < 2) return close(); load().then(function (all) {
+      if (D.activeElement !== inp) return; var hit = all.filter(function (o) { return w.every(function (x) { return o.k.indexOf(x) > -1; }); }); hit.sort(function (a, b) { return (b.k.indexOf(w[0]) === 0) - (a.k.indexOf(w[0]) === 0) || !!a.id - !!b.id; });
+      box.textContent = ''; opts = hit.slice(0, 7); if (!opts.length) return close();
+      opts.forEach(function (o, i) { var li = D.createElement('li'), t = D.createElement('span'), s = D.createElement('small'); li.id = box.id + '-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); if (o.i) { var m = new Image(27, 36); m.src = '/images/products/' + o.i + '.webp'; m.alt = ''; li.append(m); } t.textContent = o.t; s.textContent = o.s; li.append(t, s); li.addEventListener('mousedown', function (e) { e.preventDefault(); go(o); }); o.el = li; box.append(li); });
+      cur = -1; inp.removeAttribute('aria-activedescendant'); box.hidden = false; inp.setAttribute('aria-expanded', 'true'); }).catch(close); };
+    inp.addEventListener('input', run); inp.addEventListener('focus', function () { load().catch(function () {}); }); inp.addEventListener('blur', close);
+    inp.addEventListener('keydown', function (e) {
+      if (box.hidden) return; if (e.key === 'ArrowDown') { e.preventDefault(); mark((cur + 1) % opts.length); } else if (e.key === 'ArrowUp') { e.preventDefault(); mark(cur <= 0 ? opts.length - 1 : cur - 1); }
+      else if (e.key === 'Enter') { if (cur > -1) { e.preventDefault(); go(opts[cur]); } else close(); } else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+  });
+
+  // shelf: moves only when asked
+  var bw = $('[data-belt]');
+  if (bw) { var bs = $$('[data-belt-go]'), lim = function () { var m = bw.scrollWidth - bw.clientWidth, x = Math.abs(bw.scrollLeft); bs[0].disabled = x < 4; bs[1].disabled = x > m - 4; }; bs.forEach(function (b) { b.addEventListener('click', function () { bw.scrollBy({ left: -b.dataset.beltGo * bw.clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); }); bw.addEventListener('scroll', lim, { passive: true }); addEventListener('load', lim); lim(); }
+
+  // recipe: what was ticked stays while this tab is open
+  var ig = $('[data-ing]');
+  if (ig) { var K = 'ing' + location.pathname, cb = $$('input', ig); try { (JSON.parse(sessionStorage.getItem(K)) || []).forEach(function (i) { if (cb[i]) cb[i].checked = true; }); } catch (e) {} ig.addEventListener('change', function () { try { sessionStorage.setItem(K, JSON.stringify(cb.map(function (c, i) { return c.checked ? i : -1; }).filter(function (i) { return i > -1; }))); } catch (e) {} }); }
+
+  // where to buy. stores.json: [{name,address,city,phone,products:[slug],updated:"YYYY-MM-DD",source:"sales"|"store"}], approved rows only
+  var wf = $('[data-wf]'); if (!wf) return;
+  var q = new URLSearchParams(location.search), id = null, P = null, wq = $('#wq'), wc = $('#wc'), card = $('[data-prod]'), res = $('[data-wr]'), st = $('[data-find-s]'), out = $('[data-find-r]'), ask = $('[data-wask]');
+  var url = function () { var u = new URLSearchParams(); if (id) u.set('p', id); if (wc.value.trim()) u.set('city', wc.value.trim()); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '')); };
+  var set = function (n, keep) { return get('/x/products.json').then(function (m) { P = m[n]; if (!P) { id = null; card.hidden = true; wq.closest('.wf__f').hidden = false; return; } id = n; $('img', card).src = '/images/products/' + P[3] + '.webp'; $('h3', card).textContent = P[0]; $('p', card).textContent = [P[1], P[2]].filter(Boolean).join(', '); card.hidden = false; wq.value = ''; wq.closest('.wf__f').hidden = true; res.hidden = true; url(); if (!keep) wc.focus(); }); };
+  wq.addEventListener('pick', function (e) { set(e.detail); });
+  $('[data-wclear]').addEventListener('click', function () { id = null; P = null; card.hidden = true; res.hidden = true; wq.closest('.wf__f').hidden = false; url(); wq.focus(); });
+  var find = function () {
+    var c = wc.value.trim(); out.textContent = ''; res.hidden = false; ask.hidden = false; ask.href = '/contact/?' + new URLSearchParams(Object.assign(id ? { ask: id } : {}, c ? { city: c } : {})); ask.textContent = id ? 'שאלו אותנו על המוצר' : 'כתבו לנו';
+    if (!id) { ask.hidden = true; st.textContent = wq.value.trim() ? 'בחרו מוצר מתוך ההצעות שמופיעות בזמן ההקלדה.' : 'כתבו שם של מוצר ובחרו אותו מהרשימה.'; wq.focus(); return; }
+    if (!c) { ask.hidden = true; st.textContent = 'כתבו את שם העיר.'; wc.focus(); return; }
+    url();
+    get('/x/stores.json').catch(function () { return []; }).then(function (all) {
+      if (!all.length) { st.textContent = 'עדיין אין באתר רשימת סניפים לפי מוצר. שלחו לנו את השאלה, והמוצר והעיר כבר ימולאו בטופס.'; return; }
+      var r = all.filter(function (z) { return norm(z.city).indexOf(norm(c)) > -1 && (z.products || []).indexOf(id) > -1; });
+      if (!r.length) { st.textContent = 'לא מצאנו נקודת מכירה למוצר הזה ב' + c + '. נסו עיר סמוכה, או שאלו אותנו.'; return; }
+      st.textContent = (r.length === 1 ? 'נקודת מכירה אחת ב' : r.length + ' נקודות מכירה ב') + c;
+      r.forEach(function (z) {
+        var li = D.createElement('li'), n = D.createElement('strong'), a = D.createElement('span'), m = D.createElement('p'), g = D.createElement('a'); n.textContent = z.name; a.textContent = z.address + ', ' + z.city; li.append(n, a);
+        if (z.phone) { var t = D.createElement('a'); t.href = 'tel:' + z.phone.replace(/[^\d+*]/g, ''); t.dir = 'ltr'; t.textContent = z.phone; li.append(t); }
+        g.className = 'b2'; g.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(z.name + ' ' + z.address + ' ' + z.city); g.target = '_blank'; g.rel = 'noopener'; g.textContent = 'ניווט'; li.append(g);
+        m.textContent = (z.source === 'sales' ? 'נקודת מכירה ששיווקה את המוצר לאחרונה — מומלץ לוודא זמינות מול החנות.' : 'מומלץ לוודא זמינות מול החנות.') + (z.updated ? ' עודכן ב-' + z.updated.split('-').reverse().map(Number).join('.') + '.' : ''); li.append(m); out.append(li);
+      });
+    });
+  };
+  wf.addEventListener('submit', function (e) { e.preventDefault(); find(); });
+  wc.value = q.get('city') || ''; if (q.get('p')) set(q.get('p'), true).then(function () { if (id && wc.value) find(); }).catch(function () {});
 })();
