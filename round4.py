@@ -100,3 +100,8 @@ f=page('/accessibility/'); s=rd(f); a='מדף המוצרים הנע בעמוד �
 for k in {x for v in RP.values() for x in v}:
     f=page(f'/products/{k}/'); s=rd(f); rs=[r for r in RP if k in RP[r]][:3]
     s,n=re.subn(r'(<h2>מתכונים עם המוצר</h2>)<ul>.*?</ul>',lambda m:m[1]+f'<ul class="rgrid">{"".join(CARD[r] for r in rs)}</ul>',s,count=1,flags=re.S); assert n==1,k; wr(f,s)
+# --- product codes: found by the catalogue search as well ---
+for u in ['/products/']+[f"/brands/{b['brand']}/" for b in EXTRA]:
+    s=rd(page(u))
+    for k,c in BAR.items(): s,n=re.subn(rf'( data-k="[^"]*)("(?:(?!<li ).)*?href="/products/{k}/")',rf'\1 {c}\2',s,count=1); assert n==1,(u,k)
+    wr(page(u),s)

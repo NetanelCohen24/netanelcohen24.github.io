@@ -20,7 +20,8 @@ for x in (HERE/'logos4').glob('*.webp'): shutil.copy2(x,BASE/'logos/brands'/x.na
 P={}
 for m in re.finditer(r'<li class="pcard" data-brand="([^"]*)" data-cat="([^"]*)" data-attr(?:="([^"]*)")?[^>]*>.*?href="/products/([^/]+)/".*?products/([^"]+)\.webp.*?pcard__brand">(.*?)</span>.*?pcard__name">(.*?)</span>(?:<span class="pcard__size">(.*?)</span>)?',rd(BASE/'products/index.html')):
     b,c,a,sl,im,bn,n,z=m.groups(); P[im]=dict(slug=sl,brand=b,bname=bn,name=n,size=z or '',cat=html.unescape(c),attr=(a or '').split(),img=im)
-assert len(P)==237,len(P)
+EXTRA=json.loads(rd(HERE/'extra.json')); BAR={p['slug']:p['barcode'] for b in EXTRA for p in b['items']}
+assert len(P)==237+len(BAR),len(P)
 WORLD=lambda p:'body' if p['brand']=='dr-bronner' else 'home' if p['brand']=='ecover' else 'food'
 cnt=lambda a:sum(a in p['attr'] for p in P.values())
 R=[dict(url=u,img=i,name=n,desc=d) for u,i,n,d in re.findall(r'<li class="pcard" data-cat="[^"]*" data-brands="[^"]*"[^>]*>.*?href="(/recipes/[^"]+)".*?products/([^"]+)\.webp.*?pcard__name">(.*?)</span><span class="pcard__size">(.*?)</span>',rd(BASE/'recipes/index.html'))]
@@ -134,7 +135,7 @@ def header(path):
         if u=='/brands/': li+=f'<li class="has-sub"><a href="{u}"{c}>{t}</a><button type="button" class="sub-toggle" aria-expanded="false" aria-controls="sub-2"><span class="visually-hidden">הצגת תפריט משנה: המותגים</span><svg viewBox="0 0 10 6" aria-hidden="true" width="10" height="6"><path d="M0 0h10L5 6z" fill="currentColor"/></svg></button><ul class="sub" id="sub-2">'+''.join(f'<li><a href="/brands/{s}/">{n}</a></li>' for s,n in BR)+'</ul></li>'
         else: li+=f'<li><a href="{u}"{c}>{t}</a></li>'
     return li
-AL={'vega':'וגה ויגה VEGA','ecover':'אקובר Ecover','dr-bronner':'דר ברונר ברונרס Dr Bronners','natures-path':'נייטשרס פאת Natures Path','less-and-more':'לס אנד מור Less & More','harduf':'Harduf הרדוף','hasade':'HaSade השדה'}
+AL={'strange-water':'סטריינג׳ ווטר Strange Water','vega':'וגה ויגה VEGA','ecover':'אקובר Ecover','dr-bronner':'דר ברונר ברונרס Dr Bronners','natures-path':'נייטשרס פאת Natures Path','less-and-more':'לס אנד מור Less & More','harduf':'Harduf הרדוף','hasade':'HaSade השדה'}
 LOGO=re.search(r'<a class="logo".*?</a>',base,re.S)[0]
 i=Image.open(BASE/'logos/allorganic/final-B-allorganic-beit.png').convert('RGB').crop((100,100,964,768)); i.resize((432,334),3).save(OUT/'logos/allorganic/header.webp',quality=92)
 LOGO='<a class="logo" href="/"><img src="/logos/allorganic/header.webp" alt="אול אורגני – בית של מותגים" width="432" height="334" decoding="async"></a>'
@@ -179,7 +180,7 @@ s=s[:a]+wm+s[b:]; T='איפה קונים? | אול אורגני'; D='הרשתו�
 s=re.sub(r'<title>.*?</title>',f'<title>{T}</title>',s); s=re.sub(r'(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*',lambda m:m[1]+D,s); s=re.sub(r'(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*',lambda m:m[1]+T,s)
 s=s.replace('allorganic.co.il/accessibility/"','allorganic.co.il/where-to-buy/"'); s=re.sub(r'<script type="application/ld\+json">(?:(?!</script>).)*BreadcrumbList.*?</script>','',s,flags=re.S)
 wr(OUT/'where-to-buy/index.html',s)
-wr(OUT/'x/products.json',json.dumps({p['slug']:[html.unescape(p['name']),html.unescape(p['bname']),html.unescape(p['size']),p['img']] for p in P.values()},ensure_ascii=False,separators=(',',':')))
+wr(OUT/'x/products.json',json.dumps({p['slug']:[html.unescape(p['name']),html.unescape(p['bname']),html.unescape(p['size']),p['img']]+([BAR[p['slug']]] if p['slug'] in BAR else []) for p in P.values()},ensure_ascii=False,separators=(',',':')))
 wr(OUT/'x/stores.json',rd(HERE/'stores.json') if (HERE/'stores.json').exists() else '[]')
 si=json.loads(rd(OUT/'search-index.json')); bys={f"/products/{p['slug']}/":p['brand'] for p in P.values()}
 for x in si:
