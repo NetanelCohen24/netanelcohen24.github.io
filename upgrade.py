@@ -15,11 +15,13 @@ for x in BASE.iterdir():
     if x.name=='.git': continue
     (shutil.copytree if x.is_dir() else shutil.copy2)(x,OUT/x.name)
 e=html.escape
+for x in (HERE/'logos4').glob('*.webp'): shutil.copy2(x,BASE/'logos/brands'/x.name); shutil.copy2(x,OUT/'logos/brands'/x.name)
 # ---------- data ----------
 P={}
 for m in re.finditer(r'<li class="pcard" data-brand="([^"]*)" data-cat="([^"]*)" data-attr(?:="([^"]*)")?[^>]*>.*?href="/products/([^/]+)/".*?products/([^"]+)\.webp.*?pcard__brand">(.*?)</span>.*?pcard__name">(.*?)</span>(?:<span class="pcard__size">(.*?)</span>)?',rd(BASE/'products/index.html')):
     b,c,a,sl,im,bn,n,z=m.groups(); P[im]=dict(slug=sl,brand=b,bname=bn,name=n,size=z or '',cat=html.unescape(c),attr=(a or '').split(),img=im)
 assert len(P)==237,len(P)
+WORLD=lambda p:'body' if p['brand']=='dr-bronner' else 'home' if p['brand']=='ecover' else 'food'
 cnt=lambda a:sum(a in p['attr'] for p in P.values())
 R=[dict(url=u,img=i,name=n,desc=d) for u,i,n,d in re.findall(r'<li class="pcard" data-cat="[^"]*" data-brands="[^"]*"[^>]*>.*?href="(/recipes/[^"]+)".*?products/([^"]+)\.webp.*?pcard__name">(.*?)</span><span class="pcard__size">(.*?)</span>',rd(BASE/'recipes/index.html'))]
 for r in R:
@@ -92,7 +94,7 @@ main=f'''<main id="main" tabindex="-1" class="home">
   <p>מזון אורגני, טיפוח טבעי וניקיון אקולוגי</p>
   <div class="hx__cta"><a class="b1" href="/products/">לכל המוצרים {ARW}</a><a class="b2" href="/where-to-buy/">איפה קונים?</a></div>
  </div></div>
- <button type="button" class="hx__pause" data-hx-pause aria-pressed="false"><span class="visually-hidden">עצירת החלפת התמונות</span><i aria-hidden="true"></i></button>
+ <button type="button" class="hx__pause" data-hx-next><span class="visually-hidden">התמונה הבאה</span>{ARW}</button>
 </section>
 <div data-campaign hidden></div>
 <section class="hs-sec" aria-labelledby="sh-h"><div class="w"><h2 id="sh-h">חדש על המדף</h2>
@@ -162,9 +164,9 @@ for f in sorted(OUT.rglob('index.html'))+[OUT/'404.html']:
         sl=m[1]; s=s.replace('<div class="pdp__b2b">',f'<a class="b1 pdp__wtb" href="/where-to-buy/?p={sl}">{PIN} איפה קונים?</a><div class="pdp__b2b">',1)
         p=next((q for q in P.values() if q['slug']==sl),None)
         if p:
-            sim=[q for q in P.values() if q is not p and q['brand']==p['brand'] and q['cat']==p['cat']] or [q for q in P.values() if q is not p and q['brand']==p['brand']]
-            k=list(P).index(p['img']); sim=sorted(sim,key=lambda q:abs(list(P).index(q['img'])-k))[:4]
-            if sim: s=s.replace('</main>',f'<section class="home hs-sec more"><div class="w"><h2>עוד מאותו מדף</h2><ul class="shelf">{"".join(card(q["img"],i) for i,q in enumerate(sim))}</ul></div></section></main>',1)
+            sim=[q for q in P.values() if q is not p and WORLD(q)==WORLD(p)]
+            k=list(P).index(p['img']); sim=sorted(sim,key=lambda q:((q['brand'],q['cat'])!=(p['brand'],p['cat']),q['cat']!=p['cat'],q['brand']!=p['brand'],abs(list(P).index(q['img'])-k)))[:4]
+            if sim: s=s.replace('</main>',f'<section class="home hs-sec more"><div class="w"><h2>מוצרים דומים</h2><ul class="shelf">{"".join(card(q["img"],i) for i,q in enumerate(sim))}</ul></div></section></main>',1)
     wr(f,s)
 # ---------- where to buy ----------
 s=rd(OUT/'accessibility/index.html'); a=s.index('<main id="main"'); b=s.index('</main>')+7
@@ -188,5 +190,6 @@ wr(OUT/'search-index.json',json.dumps(si,ensure_ascii=False,separators=(',',':')
 sm=rd(OUT/'sitemap.xml'); wr(OUT/'sitemap.xml',sm.replace('</urlset>','<url><loc>https://allorganic.co.il/where-to-buy/</loc></url></urlset>'))
 exec(rd(HERE/'round2.py'))
 exec(rd(HERE/'round3.py'))
-wr(OUT/'x/site.css',rd(HERE/'site.css')+rd(HERE/'r2.css')+rd(HERE/'r3.css')); wr(OUT/'x/site.js',rd(HERE/'site.js')+rd(HERE/'r2.js')+rd(HERE/'r3.js'))
+exec(rd(HERE/'round4.py'))
+wr(OUT/'x/site.css',rd(HERE/'site.css')+rd(HERE/'r2.css')+rd(HERE/'r3.css')+rd(HERE/'r4.css')); wr(OUT/'x/site.js',rd(HERE/'site.js')+rd(HERE/'r2.js')+rd(HERE/'r3.js')+rd(HERE/'r4.js'))
 print('ok',len(P),'products',len(R),'recipes')

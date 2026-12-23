@@ -8,16 +8,14 @@
   // hero: photos open through the house shape
   var hx = $('[data-hx]');
   if (hx) {
-    var s = $$('.hs', hx), i = 0, paused = false, btn = $('[data-hx-pause]'), t0;
+    var s = $$('.hs', hx), i = 0, btn = $('[data-hx-next]');
     var load = function (d) { var t = $('template', d); if (t) d.replaceChildren(t.content.cloneNode(true)); return $('img', d); };
     var next = function () {
-      if (paused || calm() || D.hidden || scrollY > innerHeight) return;
-      var n = (i + 1) % s.length, im = load(s[n]);
+            var n = (i + 1) % s.length, im = load(s[n]);
       var go = function () { s.forEach(function (x) { x.classList.remove('is-was', 'enter'); }); s[i].classList.remove('is-on'); s[i].classList.add('is-was'); i = n; s[i].classList.add('is-on', 'enter'); load(s[(i + 1) % s.length]); };
       (im.decode ? im.decode() : Promise.resolve()).then(go, go);
     };
-    if (!reduce) addEventListener('load', function () { setTimeout(function () { load(s[1]); }, 1200); t0 = setInterval(next, 4200); });
-    btn.addEventListener('click', function () { paused = !paused; btn.setAttribute('aria-pressed', paused); $('.visually-hidden', btn).textContent = paused ? 'המשך החלפת התמונות' : 'עצירת החלפת התמונות'; });
+    ['pointerenter', 'focus'].forEach(function (ev) { btn.addEventListener(ev, function () { load(s[(i + 1) % s.length]); }); }); btn.addEventListener('click', next);
   }
 
   // things that arrive once, when first seen
@@ -61,22 +59,6 @@
     panes.forEach(function (g) { g.addEventListener('pointerenter', function () { on(g.dataset.pane); }); g.addEventListener('pointerleave', function () { on(''); }); g.addEventListener('click', function () { location.href = '/brands/' + g.dataset.pane + '/'; }); });
   }
 
-  // conveyor: slow, speeds up with the scroll, stops under the pointer or keyboard focus
-  var bw = $('[data-belt]');
-  if (bw && !reduce) {
-    var x = 0, last = 0, hold = false, stop = false, vis = false, sy = scrollY, boost = 0, pb = $('[data-belt-pause]'), w = 0;
-    var size = function () { w = bw.firstElementChild.offsetWidth; }; size(); addEventListener('resize', size); addEventListener('load', size);
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; if (vis) { last = 0; requestAnimationFrame(run); } }).observe(bw.parentNode); else vis = true;
-    var run = function (t) {
-      if (!vis) return; var dt = last ? Math.min(50, t - last) : 0; last = t; boost += (Math.min(6, Math.abs(scrollY - sy) / 12) - boost) * .08; sy = scrollY;
-      if (!hold && !stop && !calm() && w) { x = (x + dt * .034 * (1 + boost)) % w; bw.style.transform = 'translate3d(' + x + 'px,0,0)'; }
-      requestAnimationFrame(run);
-    };
-    bw.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hold = true; }); bw.addEventListener('pointerleave', function () { hold = false; });
-    bw.addEventListener('focusin', function () { hold = true; }); bw.addEventListener('focusout', function () { hold = false; });
-    pb.addEventListener('click', function () { stop = !stop; pb.setAttribute('aria-pressed', stop); pb.textContent = stop ? 'המשך התנועה' : 'עצירת התנועה'; });
-  }
-
   // the pack you press travels to its own page
   D.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-pack-link],a.pcard__link[href^="/products/"]'); if (!a || reduce) return;
@@ -85,24 +67,4 @@
   });
   addEventListener('pageshow', function (e) { if (e.persisted) $$('a img').forEach(function (m) { m.style.viewTransitionName = ''; }); });
 
-  // where to buy
-  if ($('.wtbp')) {
-    var id = new URLSearchParams(location.search).get('p');
-    var get = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
-    if (id) get('/x/products.json').then(function (m) {
-      var p = m[id]; if (!p) return; var b = $('[data-prod]');
-      $('img', b).src = '/images/products/' + p[3] + '.webp'; $('h2', b).textContent = p[0]; $('p', b).textContent = [p[1], p[2]].filter(Boolean).join(', ');
-      $('[data-askid]').value = id; $('[data-ask2]').href = '/contact/?ask=' + encodeURIComponent(id); b.hidden = false;
-    }).catch(function () {});
-    // city search switches itself on when approved branches exist in stores.json: [{name,address,city,products:[slug]}]
-    get('/x/stores.json').then(function (all) {
-      if (!all.length) return; var box = $('[data-find]'), out = $('[data-find-r]'), st = $('[data-find-s]'); box.hidden = false;
-      $('form', box).addEventListener('submit', function (e) {
-        e.preventDefault(); var q = $('input', box).value.trim(); out.textContent = ''; if (!q) return;
-        var r = all.filter(function (z) { return z.city.indexOf(q) > -1 && (!id || !z.products || z.products.indexOf(id) > -1); });
-        st.textContent = r.length ? (r.length === 1 ? 'סניף אחד ב' : r.length + ' סניפים ב') + q : 'לא מצאנו סניף ב' + q + '. נסו עיר סמוכה או כתבו לנו.';
-        r.forEach(function (z) { var li = D.createElement('li'), n = D.createElement('strong'), a = D.createElement('a'); n.textContent = z.name; a.textContent = z.address + ', ' + z.city; a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(z.name + ' ' + z.address + ' ' + z.city); a.rel = 'noopener'; a.target = '_blank'; li.append(n, ' ', a); out.append(li); });
-      });
-    }).catch(function () {});
-  }
 })();
