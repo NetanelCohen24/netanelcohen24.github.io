@@ -76,7 +76,7 @@ names=dict(BR); defs=pan=''
 for i,(b,pts,q) in enumerate(PANE):
     defs+=f'<clipPath id="pn{i}"><polygon points="{pts}"/></clipPath>'
     pan+=f'<g class="pane" data-pane="{b}"><g clip-path="url(#pn{i})"><image href="/images/h/{PPH[b]}-700.webp" x="{q["x"]}" y="{q["y"]}" width="{q["w"]}" height="{q["w"]*.75}" preserveAspectRatio="xMidYMid slice"/></g><polygon class="pane__hit" points="{pts}"/></g>'
-SHELF=['harduf-000','hasade-037','vega-012','ecover-007']
+SHELF=['sw-can','sw-can-sparkling','sw-pack','sw-pack-sparkling']
 BELT=['drb-012','lm-024','harduf-038','hasade-052','ecover-012','vega-002','harduf-060','hasade-031','lm-025','drb-019','harduf-051','hasade-046','vega-015','lm-030','harduf-069','ecover-009']
 bad=[x for x in SHELF+BELT if x not in P]; assert not bad,(bad,[(k,v['name']) for k,v in P.items() if k[:2] in ('lm','ve')])
 def belt(dup):
